@@ -1,0 +1,232 @@
+{
+  "info": {
+    "name": "FlipPlay REST API - Demo Modul 4",
+    "_postman_id": "flipplay-rest-api-demo-modul4",
+    "description": "Koleksi request Postman untuk pengujian Demo Modul 4 Pemrograman Web (Laravel REST API, Eloquent Relationship, CRUD, Validasi, Custom Action).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Media (CRUD Standar)",
+      "item": [
+        {
+          "name": "GET All Media (Katalog & Pencarian)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/media?search=",
+              "host": ["{{baseUrl}}"],
+              "path": ["media"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "Opsional: cari judul misal 'Langit'"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Detail Media (Eager Loading Users)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/media/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["media", "1"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Media (Happy Path 201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Frieren: Beyond Journey's End\",\n  \"type\": \"Anime\",\n  \"genre\": \"Adventure / Fantasy\",\n  \"rating\": 9.4,\n  \"release_year\": 2023,\n  \"description\": \"Petualangan penyihir elf Frieren setelah mengalahkan raja iblis.\",\n  \"is_available\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/media",
+              "host": ["{{baseUrl}}"],
+              "path": ["media"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Media (Fail 422 - Judul Kosong)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/media",
+              "host": ["{{baseUrl}}"],
+              "path": ["media"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Media (Fail 422 - Judul Duplikat)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Langit Biru\",\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/media",
+              "host": ["{{baseUrl}}"],
+              "path": ["media"]
+            }
+          }
+        },
+        {
+          "name": "PATCH Update Media (Happy Path 200)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 9.8\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/media/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["media", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Media (Happy Path 200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/media/3",
+              "host": ["{{baseUrl}}"],
+              "path": ["media", "3"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Koleksi Pengguna (Custom Action Relasi)",
+      "item": [
+        {
+          "name": "GET User Collection",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/1/collection",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1", "collection"]
+            }
+          }
+        },
+        {
+          "name": "POST Add to Collection (Happy Path 201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/1/collection",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1", "collection"]
+            }
+          }
+        },
+        {
+          "name": "POST Add to Collection (Fail 409 - Duplikat)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/1/collection",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1", "collection"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Remove from Collection (Happy Path 200)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/1/collection/1",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1", "collection", "1"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Remove from Collection (Fail 404 - Tidak Ada di Koleksi)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/1/collection/999",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "1", "collection", "999"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
