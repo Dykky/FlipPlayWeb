@@ -11,10 +11,6 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MediaController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     * Mendukung filter pencarian judul (?search=...) dan pagination
-     */
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Media::query();
@@ -39,10 +35,7 @@ class MediaController extends Controller
         return MediaResource::collection($media);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     * Mengembalikan status 201 Created sesuai Modul 4 Gambar 4.4
-     */
+
     public function store(StoreMediaRequest $request): JsonResponse
     {
         $media = Media::create($request->validated());
@@ -52,11 +45,7 @@ class MediaController extends Controller
             ->setStatusCode(201);
     }
 
-    /**
-     * Display the specified resource.
-     * Menggunakan Route Model Binding & Eager Loading dengan with('users')
-     * Sesuai Modul 4 Gambar 4.1
-     */
+
     public function show(Media $media): MediaResource
     {
         $media->load('users');
@@ -64,10 +53,6 @@ class MediaController extends Controller
         return new MediaResource($media);
     }
 
-    /**
-     * Update the specified resource in storage.
-     * Mendukung pembaruan sebagian data (PATCH/PUT)
-     */
     public function update(StoreMediaRequest $request, Media $media): MediaResource
     {
         $media->update($request->validated());
@@ -75,10 +60,6 @@ class MediaController extends Controller
         return new MediaResource($media);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     * Mengembalikan pesan sukses penghapusan
-     */
     public function destroy(Media $media): JsonResponse
     {
         $media->delete();

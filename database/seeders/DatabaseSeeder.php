@@ -9,10 +9,6 @@ use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     * Sesuai Modul 4 Bab 2.5
-     */
     public function run(): void
     {
         // 1. Buat User Contoh
@@ -28,7 +24,6 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('password123'),
         ]);
 
-        // 2. Buat Media FlipPlay (Anime, Manga, Movie)
         $m1 = Media::create([
             'title' => 'Langit Biru',
             'type' => 'Anime',

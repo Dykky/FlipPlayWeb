@@ -7,9 +7,7 @@ use Illuminate\Validation\Rule;
 
 class StoreMediaRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
+    
     public function authorize(): bool
     {
         return true;
@@ -17,7 +15,6 @@ class StoreMediaRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
-     * Sesuai Modul 4 Bab 3.3 (Gambar 3.8 & 3.10)
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -65,10 +62,7 @@ class StoreMediaRequest extends FormRequest
             ],
         ];
     }
-
-    /**
-     * Pesan error kustom untuk respons validasi 422
-     */
+     
     public function messages(): array
     {
         return [

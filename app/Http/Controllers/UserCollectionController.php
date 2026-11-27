@@ -11,10 +11,7 @@ use Illuminate\Http\Request;
 
 class UserCollectionController extends Controller
 {
-    /**
-     * Menampilkan daftar koleksi media milik seorang pengguna
-     * GET /api/users/{user}/collection
-     */
+
     public function index(User $user): UserResource
     {
         $user->load('media');
@@ -22,11 +19,7 @@ class UserCollectionController extends Controller
         return new UserResource($user);
     }
 
-    /**
-     * Custom Action: Menambahkan media ke koleksi pengguna (attach)
-     * POST /api/users/{user}/collection
-     * Sesuai Modul 4 Gambar 4.12 & Gambar 4.16 (Pengecekan duplikat -> 409 Conflict)
-     */
+    
     public function store(Request $request, User $user): JsonResponse
     {
         $request->validate([
@@ -54,7 +47,6 @@ class UserCollectionController extends Controller
             ], 409);
         }
 
-        // Menambahkan baris ke tabel pivot media_user
         $user->media()->attach($mediaId);
 
         return response()->json([
@@ -63,20 +55,14 @@ class UserCollectionController extends Controller
         ], 201);
     }
 
-    /**
-     * Custom Action: Menghapus media dari koleksi pengguna (detach)
-     * DELETE /api/users/{user}/collection/{media}
-     */
     public function destroy(User $user, Media $media): JsonResponse
     {
-        // Cek apakah media ada di koleksi pengguna
         if (!$user->media()->where('media_id', $media->id)->exists()) {
             return response()->json([
                 'message' => 'Media tidak ditemukan di dalam koleksi pengguna'
             ], 404);
         }
 
-        // Menghapus baris dari tabel pivot media_user
         $user->media()->detach($media->id);
 
         return response()->json([
