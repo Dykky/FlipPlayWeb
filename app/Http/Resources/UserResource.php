@@ -9,7 +9,6 @@ class UserResource extends JsonResource
 {
     /**
      * Transform the resource into an array.
-     * Sesuai Modul 4 Bab 3.1 & Bab 4.2
      *
      * @return array<string, mixed>
      */
@@ -19,6 +18,7 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
+            'role' => $this->role,
             'collection' => MediaResource::collection($this->whenLoaded('media')),
         ];
     }

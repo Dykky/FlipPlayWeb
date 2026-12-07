@@ -9,7 +9,6 @@ class MediaResource extends JsonResource
 {
     /**
      * Transform the resource into an array.
-     * Sesuai Modul 4 Bab 3.1 & Bab 4.2 (Penggunaan whenLoaded untuk relasi)
      *
      * @return array<string, mixed>
      */
@@ -23,6 +22,8 @@ class MediaResource extends JsonResource
             'rating' => (float) $this->rating,
             'release_year' => (int) $this->release_year,
             'description' => $this->description,
+            'file_path' => $this->file_path,
+            'file_url' => $this->file_path ? asset('storage/' . $this->file_path) : null,
             'is_available' => (bool) $this->is_available,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

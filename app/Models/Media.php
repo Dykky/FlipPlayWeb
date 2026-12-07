@@ -19,6 +19,7 @@ class Media extends Model
         'rating',
         'release_year',
         'description',
+        'file_path',
         'is_available',
     ];
 

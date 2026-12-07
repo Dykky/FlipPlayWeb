@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FlipPlayApiTest extends TestCase
@@ -17,232 +19,208 @@ class FlipPlayApiTest extends TestCase
         $this->seed();
     }
 
-    /**
-     * 1. GET /api/media (Index with pagination & search)
-     */
-    public function test_can_list_media_with_pagination_and_search(): void
+    private function loginAs(string $email, string $password = 'password123'): string
     {
-        $response = $this->getJson('/api/media');
-        $response->assertStatus(200)
-            ->assertJsonStructure([
-                'data' => [
-                    '*' => [
-                        'id',
-                        'title',
-                        'type',
-                        'genre',
-                        'rating',
-                        'release_year',
-                        'is_available',
-                    ]
-                ],
-                'links',
-                'meta',
-            ]);
+        $response = $this->postJson('/api/auth/login', [
+            'email' => $email,
+            'password' => $password,
+        ]);
 
-        // Uji query pencarian berdasarkan judul
-        $searchResponse = $this->getJson('/api/media?search=Langit');
-        $searchResponse->assertStatus(200);
-        $this->assertEquals('Langit Biru', $searchResponse->json('data.0.title'));
+        $response->assertStatus(200);
+        return $response->json('token');
     }
 
     /**
-     * 2. POST /api/media (Happy Path: 201 Created)
+     * 1. JWT Auth: Register selalu default role 'user' (tidak bisa inject role 'creator')
      */
-    public function test_can_create_new_media_happy_path(): void
+    public function test_register_creates_user_with_default_user_role(): void
     {
-        $payload = [
-            'title' => 'Chainsaw Man',
-            'type' => 'Anime',
-            'genre' => 'Aksi / Dark Fantasy',
-            'rating' => 8.6,
-            'release_year' => 2022,
-            'description' => 'Kisah pemuda pemburu iblis bernama Denji.',
-            'is_available' => true,
-        ];
+        $response = $this->postJson('/api/auth/register', [
+            'name' => 'Praktikan Baru',
+            'email' => 'praktikan@flipplay.id',
+            'password' => 'rahasia123',
+            'role' => 'creator', // mencoba menyisipkan role creator
+        ]);
 
-        $response = $this->postJson('/api/media', $payload);
         $response->assertStatus(201)
-            ->assertJsonPath('data.title', 'Chainsaw Man')
-            ->assertJsonPath('data.type', 'Anime');
+            ->assertJsonPath('user.email', 'praktikan@flipplay.id')
+            ->assertJsonPath('user.role', 'user');
 
-        $this->assertDatabaseHas('media', ['title' => 'Chainsaw Man']);
+        $this->assertDatabaseHas('users', [
+            'email' => 'praktikan@flipplay.id',
+            'role' => 'user',
+        ]);
     }
 
     /**
-     * 3. POST /api/media (Failure Path: 422 Unprocessable Entity)
+     * 2. JWT Auth: Login, Me, Logout, dan token hasil logout tidak bisa dipakai lagi
      */
-    public function test_create_media_validation_failure_422(): void
+    public function test_jwt_login_me_and_logout_invalidates_token(): void
     {
-        // Uji 1: Judul kosong
-        $response = $this->postJson('/api/media', [
-            'type' => 'Anime',
-            'genre' => 'Aksi',
-            'release_year' => 2026,
-        ]);
-        $response->assertStatus(422)
+        // Login gagal (401)
+        $this->postJson('/api/auth/login', [
+            'email' => 'alice@flipplay.id',
+            'password' => 'salah123',
+        ])->assertStatus(401);
+
+        // Login berhasil (200)
+        $token = $this->loginAs('alice@flipplay.id');
+
+        // Akses /api/auth/me dengan token (200)
+        $this->withToken($token)
+            ->getJson('/api/auth/me')
+            ->assertStatus(200)
+            ->assertJsonPath('user.email', 'alice@flipplay.id');
+
+        // Logout (200)
+        $this->withToken($token)
+            ->postJson('/api/auth/logout')
+            ->assertStatus(200)
+            ->assertJsonPath('message', 'Successfully logged out');
+
+        // Token yang sudah logout harus ditolak (401)
+        auth('api')->forgetUser();
+        $this->withToken($token)
+            ->getJson('/api/auth/me')
+            ->assertStatus(401);
+    }
+
+    /**
+     * 3. Public vs Protected Route: akses tanpa token ditolak (401)
+     */
+    public function test_public_routes_accessible_and_protected_routes_require_token(): void
+    {
+        // Public route dapat diakses tanpa token
+        $this->getJson('/api/media?search=Langit')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.title', 'Langit Biru');
+
+        $media = Media::where('title', 'Langit Biru')->first();
+        $this->getJson("/api/media/{$media->id}")
+            ->assertStatus(200);
+
+        // Protected route tanpa token harus ditolak (401 Unauthorized)
+        $this->getJson('/api/auth/me')->assertStatus(401);
+        $this->postJson('/api/creator/media', [])->assertStatus(401);
+        $this->getJson('/api/users/1/collection')->assertStatus(401);
+    }
+
+    /**
+     * 4. RBAC: Role 'user' ditolak mengakses Creator Studio (403 Forbidden)
+     */
+    public function test_user_role_is_forbidden_from_creator_studio(): void
+    {
+        $userToken = $this->loginAs('alice@flipplay.id');
+
+        $this->withToken($userToken)
+            ->getJson('/api/creator/media')
+            ->assertStatus(403);
+
+        $this->withToken($userToken)
+            ->postJson('/api/creator/media', [
+                'title' => 'Akses Ilegal',
+                'type' => 'Anime',
+                'genre' => 'Aksi',
+                'release_year' => 2026,
+            ])
+            ->assertStatus(403);
+    }
+
+    /**
+     * 5. Creator Studio & File Upload: Role 'creator' bisa CRUD dan upload thumbnail ke disk public
+     */
+    public function test_creator_can_manage_media_and_upload_thumbnail(): void
+    {
+        Storage::fake('public');
+
+        $creatorToken = $this->loginAs('creator@flipplay.id');
+        $thumbnail = UploadedFile::fake()->image('frieren.jpg', 600, 800);
+
+        // Create media + upload thumbnail (201)
+        $createRes = $this->withToken($creatorToken)
+            ->post('/api/creator/media', [
+                'title' => 'Frieren Season 2',
+                'type' => 'Anime',
+                'genre' => 'Adventure',
+                'rating' => 9.5,
+                'release_year' => 2026,
+                'description' => 'Kelanjutan perjalanan Frieren.',
+                'file_path' => $thumbnail,
+                'is_available' => 1,
+            ], ['Accept' => 'application/json']);
+
+        $createRes->assertStatus(201)
+            ->assertJsonPath('data.title', 'Frieren Season 2');
+
+        $storedPath = $createRes->json('data.file_path');
+        $this->assertNotNull($storedPath);
+        Storage::disk('public')->assertExists($storedPath);
+        $this->assertStringContainsString('/storage/' . $storedPath, $createRes->json('data.file_url'));
+
+        $mediaId = $createRes->json('data.id');
+
+        // Validasi gagal saat judul kosong (422)
+        $this->withToken($creatorToken)
+            ->postJson('/api/creator/media', [
+                'type' => 'Anime',
+                'genre' => 'Aksi',
+                'release_year' => 2026,
+            ])
+            ->assertStatus(422)
             ->assertJsonValidationErrors(['title']);
 
-        // Uji 2: Judul duplikat
-        $duplicateResponse = $this->postJson('/api/media', [
-            'title' => 'Langit Biru', // sudah ada dari seeder
-            'type' => 'Anime',
-            'genre' => 'Aksi',
-            'release_year' => 2026,
-        ]);
-        $duplicateResponse->assertStatus(422)
-            ->assertJsonValidationErrors(['title']);
-    }
+        // Update sebagian via PATCH (200)
+        $this->withToken($creatorToken)
+            ->patchJson("/api/creator/media/{$mediaId}", [
+                'rating' => 9.8,
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('data.rating', 9.8);
 
-    /**
-     * 4. GET /api/media/{id} (Happy Path: 200 with whenLoaded users)
-     */
-    public function test_can_show_media_detail_with_users_eager_loaded(): void
-    {
-        $media = Media::where('title', 'Langit Biru')->first();
-
-        $response = $this->getJson("/api/media/{$media->id}");
-        $response->assertStatus(200)
-            ->assertJsonPath('data.id', $media->id)
-            ->assertJsonPath('data.title', 'Langit Biru')
-            ->assertJsonStructure([
-                'data' => [
-                    'id',
-                    'title',
-                    'users' => [
-                        '*' => ['id', 'name', 'email']
-                    ]
-                ]
-            ]);
-    }
-
-    /**
-     * 5. PATCH /api/media/{id} (Happy Path: 200 OK)
-     */
-    public function test_can_update_media_partially(): void
-    {
-        $media = Media::where('title', 'Langit Biru')->first();
-
-        $response = $this->patchJson("/api/media/{$media->id}", [
-            'rating' => 9.5,
-        ]);
-
-        $response->assertStatus(200)
-            ->assertJsonPath('data.rating', 9.5);
-
-        $this->assertDatabaseHas('media', [
-            'id' => $media->id,
-            'rating' => 9.5,
-        ]);
-    }
-
-    /**
-     * 6. DELETE /api/media/{id} (Happy Path: 200 OK)
-     */
-    public function test_can_delete_media(): void
-    {
-        $media = Media::create([
-            'title' => 'Media Sementara',
-            'type' => 'Movie',
-            'genre' => 'Drama',
-            'rating' => 7.0,
-            'release_year' => 2020,
-            'is_available' => true,
-        ]);
-
-        $response = $this->deleteJson("/api/media/{$media->id}");
-        $response->assertStatus(200)
+        // Delete media + hapus file di storage (200)
+        $this->withToken($creatorToken)
+            ->deleteJson("/api/creator/media/{$mediaId}")
+            ->assertStatus(200)
             ->assertJsonPath('message', 'Media berhasil dihapus dari FlipPlay');
 
-        $this->assertDatabaseMissing('media', ['id' => $media->id]);
+        Storage::disk('public')->assertMissing($storedPath);
     }
 
     /**
-     * 7. GET /api/users/{user}/collection (Happy Path: 200 OK)
+     * 6. Koleksi Pengguna (Protected): Attach, Duplicate 409, Detach, dan 404
      */
-    public function test_can_get_user_media_collection(): void
+    public function test_authenticated_user_can_manage_collection(): void
     {
-        $user = User::where('name', 'Alice')->first();
+        $user = User::where('email', 'alice@flipplay.id')->first();
+        $token = $this->loginAs('alice@flipplay.id');
 
-        $response = $this->getJson("/api/users/{$user->id}/collection");
-        $response->assertStatus(200)
-            ->assertJsonPath('data.name', 'Alice')
-            ->assertJsonStructure([
-                'data' => [
-                    'id',
-                    'name',
-                    'collection' => [
-                        '*' => ['id', 'title', 'type', 'genre']
-                    ]
-                ]
-            ]);
-    }
+        $mediaNew = Media::where('title', 'Robot Kecil Rani')->first();
+        $mediaOwned = Media::where('title', 'Langit Biru')->first();
 
-    /**
-     * 8. POST /api/users/{user}/collection (Happy Path: 201 Created)
-     */
-    public function test_can_add_media_to_user_collection_custom_action(): void
-    {
-        $user = User::where('name', 'Alice')->first();
-        $media = Media::where('title', 'Robot Kecil Rani')->first();
+        // Lihat koleksi (200)
+        $this->withToken($token)
+            ->getJson("/api/users/{$user->id}/collection")
+            ->assertStatus(200)
+            ->assertJsonPath('data.name', 'Alice');
 
-        $response = $this->postJson("/api/users/{$user->id}/collection", [
-            'media_id' => $media->id,
-        ]);
+        // Tambah ke koleksi (201)
+        $this->withToken($token)
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $mediaNew->id])
+            ->assertStatus(201);
 
-        $response->assertStatus(201)
-            ->assertJsonPath('message', 'Media berhasil ditambahkan ke koleksi pengguna');
+        // Duplikat ke koleksi (409)
+        $this->withToken($token)
+            ->postJson("/api/users/{$user->id}/collection", ['media_id' => $mediaOwned->id])
+            ->assertStatus(409);
 
-        $this->assertDatabaseHas('media_user', [
-            'user_id' => $user->id,
-            'media_id' => $media->id,
-        ]);
-    }
+        // Hapus dari koleksi (200)
+        $this->withToken($token)
+            ->deleteJson("/api/users/{$user->id}/collection/{$mediaOwned->id}")
+            ->assertStatus(200);
 
-    /**
-     * 9. POST /api/users/{user}/collection (Failure Path: 409 Conflict duplicate)
-     */
-    public function test_cannot_add_duplicate_media_to_collection_409(): void
-    {
-        $user = User::where('name', 'Alice')->first();
-        $media = Media::where('title', 'Langit Biru')->first(); // Alice sudah punya media ini dari seeder
-
-        $response = $this->postJson("/api/users/{$user->id}/collection", [
-            'media_id' => $media->id,
-        ]);
-
-        $response->assertStatus(409)
-            ->assertJsonPath('message', 'Media sudah ada di dalam koleksi pengguna');
-    }
-
-    /**
-     * 10. DELETE /api/users/{user}/collection/{media} (Happy Path: 200 OK)
-     */
-    public function test_can_remove_media_from_user_collection_custom_action(): void
-    {
-        $user = User::where('name', 'Alice')->first();
-        $media = Media::where('title', 'Langit Biru')->first();
-
-        $response = $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}");
-        $response->assertStatus(200)
-            ->assertJsonPath('message', 'Media berhasil dihapus dari koleksi pengguna');
-
-        $this->assertDatabaseMissing('media_user', [
-            'user_id' => $user->id,
-            'media_id' => $media->id,
-        ]);
-    }
-
-    /**
-     * 11. DELETE /api/users/{user}/collection/{media} (Failure Path: 404 Not Found)
-     */
-    public function test_remove_unowned_media_returns_404(): void
-    {
-        $user = User::where('name', 'Alice')->first();
-        $media = Media::where('title', 'Robot Kecil Rani')->first(); // Alice belum punya media ini
-
-        $response = $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}");
-        $response->assertStatus(404)
-            ->assertJsonPath('message', 'Media tidak ditemukan di dalam koleksi pengguna');
+        // Hapus media yang tidak ada di koleksi (404)
+        $this->withToken($token)
+            ->deleteJson("/api/users/{$user->id}/collection/{$mediaOwned->id}")
+            ->assertStatus(404);
     }
 }

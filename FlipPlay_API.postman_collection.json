@@ -1,58 +1,23 @@
 {
   "info": {
-    "name": "FlipPlay REST API - Demo Modul 4",
-    "_postman_id": "flipplay-rest-api-demo-modul4",
-    "description": "Koleksi request Postman untuk pengujian Demo Modul 4 Pemrograman Web (Laravel REST API, Eloquent Relationship, CRUD, Validasi, Custom Action).",
+    "name": "FlipPlay REST API - Demo Modul 5 (Simpel)",
+    "_postman_id": "flipplay-rest-api-demo-modul5-simple",
+    "description": "Koleksi Postman simpel & urut (01 s/d 16) sesuai Demo Modul 5: tinggal klik Send dari atas ke bawah.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://127.0.0.1:8000/api",
-      "type": "string"
-    }
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api", "type": "string" },
+    { "key": "userToken", "value": "", "type": "string" },
+    { "key": "creatorToken", "value": "", "type": "string" },
+    { "key": "userId", "value": "2", "type": "string" },
+    { "key": "createdMediaId", "value": "1", "type": "string" }
   ],
   "item": [
     {
-      "name": "1. Media (CRUD Standar)",
+      "name": "1. Auth & Public",
       "item": [
         {
-          "name": "GET All Media (Katalog & Pencarian)",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/media?search=",
-              "host": ["{{baseUrl}}"],
-              "path": ["media"],
-              "query": [
-                {
-                  "key": "search",
-                  "value": "",
-                  "description": "Opsional: cari judul misal 'Langit'"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "GET Detail Media (Eager Loading Users)",
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/media/1",
-              "host": ["{{baseUrl}}"],
-              "path": ["media", "1"]
-            }
-          }
-        },
-        {
-          "name": "POST Create Media (Happy Path 201)",
+          "name": "01. Register User Baru (201 - Default Role User)",
           "request": {
             "method": "POST",
             "header": [
@@ -61,18 +26,171 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Frieren: Beyond Journey's End\",\n  \"type\": \"Anime\",\n  \"genre\": \"Adventure / Fantasy\",\n  \"rating\": 9.4,\n  \"release_year\": 2023,\n  \"description\": \"Petualangan penyihir elf Frieren setelah mengalahkan raja iblis.\",\n  \"is_available\": true\n}"
+              "raw": "{\n  \"name\": \"Praktikan Baru\",\n  \"email\": \"praktikan@flipplay.id\",\n  \"password\": \"password123\",\n  \"role\": \"creator\"\n}"
             },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "02. Login User - Alice (200 - Simpan Token User)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('userToken', res.token);",
+                  "if (res.user && res.user.id) pm.collectionVariables.set('userId', res.user.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@flipplay.id\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "03. Login Creator (200 - Simpan Token Creator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) pm.collectionVariables.set('creatorToken', res.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@flipplay.id\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "04. Cek Profil /me Pakai Token (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "05. Cek /me Tanpa Token (Fail 401)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "06. Katalog Media Publik - Tanpa Token (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
               "raw": "{{baseUrl}}/media",
               "host": ["{{baseUrl}}"],
               "path": ["media"]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "2. Creator Studio (RBAC & File Upload)",
+      "item": [
+        {
+          "name": "07. Tambah Media + Upload Thumbnail (201 - Creator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) pm.collectionVariables.set('createdMediaId', res.data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Frieren: Beyond Journey's End", "type": "text" },
+                { "key": "type", "value": "Anime", "type": "text" },
+                { "key": "genre", "value": "Adventure / Fantasy", "type": "text" },
+                { "key": "rating", "value": "9.4", "type": "text" },
+                { "key": "release_year", "value": "2023", "type": "text" },
+                { "key": "description", "value": "Petualangan penyihir elf Frieren.", "type": "text" },
+                { "key": "is_available", "value": "1", "type": "text" },
+                { "key": "file_path", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/creator/media",
+              "host": ["{{baseUrl}}"],
+              "path": ["creator", "media"]
+            }
+          }
         },
         {
-          "name": "POST Create Media (Fail 422 - Judul Kosong)",
+          "name": "08. Tambah Media Judul Kosong (Fail 422 - Validasi)",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
+            },
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
@@ -83,15 +201,19 @@
               "raw": "{\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/media",
+              "raw": "{{baseUrl}}/creator/media",
               "host": ["{{baseUrl}}"],
-              "path": ["media"]
+              "path": ["creator", "media"]
             }
           }
         },
         {
-          "name": "POST Create Media (Fail 422 - Judul Duplikat)",
+          "name": "09. Tambah Media Pakai Token User (Fail 403 - Ditolak RBAC)",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
@@ -99,18 +221,22 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Langit Biru\",\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
+              "raw": "{\n  \"title\": \"Coba Masuk Tanpa Hak Akses\",\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/media",
+              "raw": "{{baseUrl}}/creator/media",
               "host": ["{{baseUrl}}"],
-              "path": ["media"]
+              "path": ["creator", "media"]
             }
           }
         },
         {
-          "name": "PATCH Update Media (Happy Path 200)",
+          "name": "10. Update Rating Media Baru (200 - Creator)",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
+            },
             "method": "PATCH",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
@@ -121,48 +247,56 @@
               "raw": "{\n  \"rating\": 9.8\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/media/1",
+              "raw": "{{baseUrl}}/creator/media/{{createdMediaId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["media", "1"]
+              "path": ["creator", "media", "{{createdMediaId}}"]
             }
           }
         },
         {
-          "name": "DELETE Media (Happy Path 200)",
+          "name": "11. Hapus Media Baru (200 - Creator)",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
+            },
             "method": "DELETE",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/media/3",
+              "raw": "{{baseUrl}}/creator/media/{{createdMediaId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["media", "3"]
+              "path": ["creator", "media", "{{createdMediaId}}"]
             }
           }
         }
       ]
     },
     {
-      "name": "2. Koleksi Pengguna (Custom Action Relasi)",
+      "name": "3. Koleksi User & Logout",
       "item": [
         {
-          "name": "GET User Collection",
+          "name": "12. Lihat Koleksi Alice (200)",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
             "method": "GET",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/users/1/collection",
+              "raw": "{{baseUrl}}/users/{{userId}}/collection",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "1", "collection"]
+              "path": ["users", "{{userId}}", "collection"]
             }
           }
         },
         {
-          "name": "POST Add to Collection (Happy Path 201)",
+          "name": "13. Tambah ke Koleksi Alice (201 / 409 jika sudah ada)",
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
             "method": "POST",
             "header": [
               { "key": "Content-Type", "value": "application/json" },
@@ -173,56 +307,57 @@
               "raw": "{\n  \"media_id\": 2\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/1/collection",
+              "raw": "{{baseUrl}}/users/{{userId}}/collection",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "1", "collection"]
+              "path": ["users", "{{userId}}", "collection"]
             }
           }
         },
         {
-          "name": "POST Add to Collection (Fail 409 - Duplikat)",
+          "name": "14. Hapus dari Koleksi Alice (200)",
           "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"media_id\": 1\n}"
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
             },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/users/1/collection",
+              "raw": "{{baseUrl}}/users/{{userId}}/collection/2",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "1", "collection"]
+              "path": ["users", "{{userId}}", "collection", "2"]
             }
           }
         },
         {
-          "name": "DELETE Remove from Collection (Happy Path 200)",
+          "name": "15. Logout Alice (200 - Hanguskan Token)",
           "request": {
-            "method": "DELETE",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/users/1/collection/1",
+              "raw": "{{baseUrl}}/auth/logout",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "1", "collection", "1"]
+              "path": ["auth", "logout"]
             }
           }
         },
         {
-          "name": "DELETE Remove from Collection (Fail 404 - Tidak Ada di Koleksi)",
+          "name": "16. Cek /me Setelah Logout (Fail 401 - Token Hangus)",
           "request": {
-            "method": "DELETE",
-            "header": [
-              { "key": "Accept", "value": "application/json" }
-            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/users/1/collection/999",
+              "raw": "{{baseUrl}}/auth/me",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "1", "collection", "999"]
+              "path": ["auth", "me"]
             }
           }
         }
