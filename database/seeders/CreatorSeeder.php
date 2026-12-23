@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\Hash;
 
 class CreatorSeeder extends Seeder
 {
-    /**
-     * Membuat akun khusus dengan role 'creator' untuk akses Creator Studio.
-     */
+
     public function run(): void
     {
         $creator = User::firstOrNew(['email' => 'creator@flipplay.id']);

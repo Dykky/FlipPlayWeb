@@ -1,42 +1,40 @@
 {
   "info": {
-    "name": "FlipPlay REST API - Demo Modul 5 (Simpel)",
-    "_postman_id": "flipplay-rest-api-demo-modul5-simple",
-    "description": "Koleksi Postman simpel & urut (01 s/d 16) sesuai Demo Modul 5: tinggal klik Send dari atas ke bawah.",
+    "name": "FlipPlay REST API (Modul 5)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api", "type": "string" },
     { "key": "userToken", "value": "", "type": "string" },
     { "key": "creatorToken", "value": "", "type": "string" },
-    { "key": "userId", "value": "2", "type": "string" },
-    { "key": "createdMediaId", "value": "1", "type": "string" }
+    { "key": "userId", "value": "2", "type": "string" }
   ],
   "item": [
     {
-      "name": "1. Auth & Public",
+      "name": "1. Auth (JWT)",
       "item": [
         {
-          "name": "01. Register User Baru (201 - Default Role User)",
+          "name": "POST Register (Default Role User)",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Praktikan Baru\",\n  \"email\": \"praktikan@flipplay.id\",\n  \"password\": \"password123\",\n  \"role\": \"creator\"\n}"
+              "raw": "{\n  \"name\": \"Andi Pratama\",\n  \"email\": \"andi@flipplay.id\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "register"]
+              "raw": "http://127.0.0.1:8000/api/auth/register",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "auth", "register"]
             }
           }
         },
         {
-          "name": "02. Login User - Alice (200 - Simpan Token User)",
+          "name": "POST Login (User)",
           "event": [
             {
               "listen": "test",
@@ -53,22 +51,24 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"alice@flipplay.id\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "raw": "http://127.0.0.1:8000/api/auth/login",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "auth", "login"]
             }
           }
         },
         {
-          "name": "03. Login Creator (200 - Simpan Token Creator)",
+          "name": "POST Login (Creator)",
           "event": [
             {
               "listen": "test",
@@ -84,22 +84,24 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"creator@flipplay.id\",\n  \"password\": \"password123\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "login"]
+              "raw": "http://127.0.0.1:8000/api/auth/login",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "auth", "login"]
             }
           }
         },
         {
-          "name": "04. Cek Profil /me Pakai Token (200)",
+          "name": "GET Me (Protected)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -108,55 +110,171 @@
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
+              "raw": "http://127.0.0.1:8000/api/auth/me",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "auth", "me"]
             }
           }
         },
         {
-          "name": "05. Cek /me Tanpa Token (Fail 401)",
+          "name": "POST Logout (Blacklist Token)",
           "request": {
-            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "POST",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
-            }
-          }
-        },
-        {
-          "name": "06. Katalog Media Publik - Tanpa Token (200)",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{baseUrl}}/media",
-              "host": ["{{baseUrl}}"],
-              "path": ["media"]
+              "raw": "http://127.0.0.1:8000/api/auth/logout",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "auth", "logout"]
             }
           }
         }
       ]
     },
     {
-      "name": "2. Creator Studio (RBAC & File Upload)",
+      "name": "2. Public Media Catalog",
       "item": [
         {
-          "name": "07. Tambah Media + Upload Thumbnail (201 - Creator)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "const res = pm.response.json();",
-                  "if (res.data && res.data.id) pm.collectionVariables.set('createdMediaId', res.data.id);"
-                ],
-                "type": "text/javascript"
-              }
+          "name": "GET All Media (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/media",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "media"]
             }
-          ],
+          }
+        },
+        {
+          "name": "GET Search Media by Title (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/media?search=Langit",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "media"],
+              "query": [{ "key": "search", "value": "Langit" }]
+            }
+          }
+        },
+        {
+          "name": "GET Single Media Detail (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/media/1",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "media", "1"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. User Collection (Protected)",
+      "item": [
+        {
+          "name": "GET User Collection",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/users/{{userId}}/collection",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "users", "{{userId}}", "collection"]
+            }
+          }
+        },
+        {
+          "name": "POST Add Media to Collection",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 2\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/users/{{userId}}/collection",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "users", "{{userId}}", "collection"]
+            }
+          }
+        },
+        {
+          "name": "DELETE Remove Media from Collection",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/users/{{userId}}/collection/2",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "users", "{{userId}}", "collection", "2"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Creator Studio (Role Creator Only)",
+      "item": [
+        {
+          "name": "GET Creator Studio Media List",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
+            },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "http://127.0.0.1:8000/api/creator/media",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "creator", "media"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Media + Upload Image (form-data)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -167,94 +285,53 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "title", "value": "Frieren: Beyond Journey's End", "type": "text" },
+                { "key": "title", "value": "Dandadan Season 2", "type": "text" },
                 { "key": "type", "value": "Anime", "type": "text" },
-                { "key": "genre", "value": "Adventure / Fantasy", "type": "text" },
-                { "key": "rating", "value": "9.4", "type": "text" },
-                { "key": "release_year", "value": "2023", "type": "text" },
-                { "key": "description", "value": "Petualangan penyihir elf Frieren.", "type": "text" },
+                { "key": "genre", "value": "Action, Supernatural", "type": "text" },
+                { "key": "rating", "value": "8.9", "type": "text" },
+                { "key": "release_year", "value": "2025", "type": "text" },
+                { "key": "description", "value": "Kelanjutan petualangan Momo dan Okarun.", "type": "text" },
                 { "key": "is_available", "value": "1", "type": "text" },
                 { "key": "file_path", "type": "file", "src": [] }
               ]
             },
             "url": {
-              "raw": "{{baseUrl}}/creator/media",
-              "host": ["{{baseUrl}}"],
-              "path": ["creator", "media"]
+              "raw": "http://127.0.0.1:8000/api/creator/media",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "creator", "media"]
             }
           }
         },
         {
-          "name": "08. Tambah Media Judul Kosong (Fail 422 - Validasi)",
+          "name": "POST Update Media + Upload Image (_method=PATCH)",
           "request": {
             "auth": {
               "type": "bearer",
               "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
             },
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
+            "header": [{ "key": "Accept", "value": "application/json" }],
             "body": {
-              "mode": "raw",
-              "raw": "{\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
+              "mode": "formdata",
+              "formdata": [
+                { "key": "_method", "value": "PATCH", "type": "text" },
+                { "key": "rating", "value": "9.5", "type": "text" },
+                { "key": "file_path", "type": "file", "src": [] }
+              ]
             },
             "url": {
-              "raw": "{{baseUrl}}/creator/media",
-              "host": ["{{baseUrl}}"],
-              "path": ["creator", "media"]
+              "raw": "http://127.0.0.1:8000/api/creator/media/1",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "creator", "media", "1"]
             }
           }
         },
         {
-          "name": "09. Tambah Media Pakai Token User (Fail 403 - Ditolak RBAC)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
-            },
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"Coba Masuk Tanpa Hak Akses\",\n  \"type\": \"Anime\",\n  \"genre\": \"Aksi\",\n  \"release_year\": 2026\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/creator/media",
-              "host": ["{{baseUrl}}"],
-              "path": ["creator", "media"]
-            }
-          }
-        },
-        {
-          "name": "10. Update Rating Media Baru (200 - Creator)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
-            },
-            "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"rating\": 9.8\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/creator/media/{{createdMediaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["creator", "media", "{{createdMediaId}}"]
-            }
-          }
-        },
-        {
-          "name": "11. Hapus Media Baru (200 - Creator)",
+          "name": "DELETE Media",
           "request": {
             "auth": {
               "type": "bearer",
@@ -263,35 +340,35 @@
             "method": "DELETE",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/creator/media/{{createdMediaId}}",
-              "host": ["{{baseUrl}}"],
-              "path": ["creator", "media", "{{createdMediaId}}"]
+              "raw": "http://127.0.0.1:8000/api/creator/media/3",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "creator", "media", "3"]
             }
           }
         }
       ]
     },
     {
-      "name": "3. Koleksi User & Logout",
+      "name": "5. Failure Path Scenarios",
       "item": [
         {
-          "name": "12. Lihat Koleksi Alice (200)",
+          "name": "GET Me Without Token (401 Unauthorized)",
           "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
-            },
             "method": "GET",
             "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/collection",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "collection"]
+              "raw": "http://127.0.0.1:8000/api/auth/me",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "auth", "me"]
             }
           }
         },
         {
-          "name": "13. Tambah ke Koleksi Alice (201 / 409 jika sudah ada)",
+          "name": "POST Creator Studio With User Token (403 Forbidden)",
           "request": {
             "auth": {
               "type": "bearer",
@@ -299,65 +376,44 @@
             },
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Accept", "value": "application/json" }
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"media_id\": 2\n}"
+              "raw": "{\n  \"title\": \"Test User Forbidden\",\n  \"type\": \"Anime\",\n  \"genre\": \"Action\",\n  \"rating\": 8.0,\n  \"release_year\": 2025\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/collection",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "collection"]
+              "raw": "http://127.0.0.1:8000/api/creator/media",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "creator", "media"]
             }
           }
         },
         {
-          "name": "14. Hapus dari Koleksi Alice (200)",
+          "name": "POST Create Media Invalid Input (422 Validation)",
           "request": {
             "auth": {
               "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
-            },
-            "method": "DELETE",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/collection/2",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "collection", "2"]
-            }
-          }
-        },
-        {
-          "name": "15. Logout Alice (200 - Hanguskan Token)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+              "bearer": [{ "key": "token", "value": "{{creatorToken}}", "type": "string" }]
             },
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }],
-            "url": {
-              "raw": "{{baseUrl}}/auth/logout",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "logout"]
-            }
-          }
-        },
-        {
-          "name": "16. Cek /me Setelah Logout (Fail 401 - Token Hangus)",
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [{ "key": "token", "value": "{{userToken}}", "type": "string" }]
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"rating\": 15\n}"
             },
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
             "url": {
-              "raw": "{{baseUrl}}/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["auth", "me"]
+              "raw": "http://127.0.0.1:8000/api/creator/media",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8000",
+              "path": ["api", "creator", "media"]
             }
           }
         }

@@ -8,10 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
 {
-    /**
-     * Handle an incoming request.
-     * Memeriksa apakah role pengguna sesuai dengan daftar role yang diizinkan.
-     */
+
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
         $user = auth('api')->user();

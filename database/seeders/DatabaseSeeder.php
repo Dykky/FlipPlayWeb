@@ -9,15 +9,12 @@ use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
+
     public function run(): void
     {
-        // 1. Buat akun Creator melalui CreatorSeeder
+
         $this->call(CreatorSeeder::class);
 
-        // 2. Buat akun User biasa (role default: 'user')
         $alice = User::create([
             'name' => 'Alice',
             'email' => 'alice@flipplay.id',
@@ -30,7 +27,6 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('password123'),
         ]);
 
-        // 3. Buat Media FlipPlay (Anime, Manga, Movie)
         $m1 = Media::create([
             'title' => 'Langit Biru',
             'type' => 'Anime',
@@ -91,7 +87,6 @@ class DatabaseSeeder extends Seeder
             'is_available' => true,
         ]);
 
-        // 4. Pasangkan Koleksi Awal (Relasi Many-to-Many via pivot media_user)
         $alice->media()->attach([$m1->id, $m5->id]);
         $bob->media()->attach([$m1->id, $m6->id]);
     }

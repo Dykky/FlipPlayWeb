@@ -6,15 +6,13 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
+
     public function up(): void
     {
         Schema::create('media', function (Blueprint $table) {
             $table->id();
             $table->string('title')->unique();
-            $table->string('type'); // Anime, Manga, Movie, Music, dll.
+            $table->string('type');
             $table->string('genre');
             $table->decimal('rating', 3, 1)->default(0.0);
             $table->integer('release_year');
@@ -24,9 +22,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('media');

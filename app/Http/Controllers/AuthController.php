@@ -9,10 +9,7 @@ use Illuminate\Http\JsonResponse;
 
 class AuthController extends Controller
 {
-    /**
-     * Register pengguna baru (role otomatis default 'user', tidak membaca role dari request).
-     * POST /api/auth/register
-     */
+
     public function register(RegisterRequest $request): JsonResponse
     {
         $user = User::create([
@@ -21,7 +18,6 @@ class AuthController extends Controller
             'password' => $request->password,
         ]);
 
-        // Refresh agar nilai default kolom role ('user') ikut terbaca di response
         $user->refresh();
 
         return response()->json([
@@ -30,10 +26,6 @@ class AuthController extends Controller
         ], 201);
     }
 
-    /**
-     * Login pengguna dan mengembalikan JWT token.
-     * POST /api/auth/login
-     */
     public function login(LoginRequest $request): JsonResponse
     {
         $credentials = $request->only('email', 'password');
@@ -53,10 +45,6 @@ class AuthController extends Controller
         ], 200);
     }
 
-    /**
-     * Menampilkan profil pengguna yang sedang login.
-     * GET /api/auth/me
-     */
     public function me(): JsonResponse
     {
         return response()->json([
@@ -64,10 +52,6 @@ class AuthController extends Controller
         ], 200);
     }
 
-    /**
-     * Logout pengguna dan memasukkan token JWT ke blacklist.
-     * POST /api/auth/logout
-     */
     public function logout(): JsonResponse
     {
         auth('api')->logout();

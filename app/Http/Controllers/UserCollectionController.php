@@ -19,7 +19,6 @@ class UserCollectionController extends Controller
         return new UserResource($user);
     }
 
-    
     public function store(Request $request, User $user): JsonResponse
     {
         $request->validate([
@@ -31,16 +30,14 @@ class UserCollectionController extends Controller
 
         $mediaId = $request->input('media_id');
 
-        // Cek apakah media sudah ada di dalam koleksi pengguna (menghindari duplikasi)
         if ($user->media()->where('media_id', $mediaId)->exists()) {
             return response()->json([
                 'message' => 'Media sudah ada di dalam koleksi pengguna'
-            ], 409); // 409 Conflict
+            ], 409);
         }
 
         $media = Media::findOrFail($mediaId);
 
-        // Validasi ketersediaan media
         if (!$media->is_available) {
             return response()->json([
                 'message' => 'Media sedang tidak tersedia untuk ditambahkan ke koleksi'
