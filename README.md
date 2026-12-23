@@ -1,59 +1,95 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# FlipPlay — Platform Streaming & Katalog Konten (Laravel REST API + Frontend JS)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**FlipPlay** adalah aplikasi web katalog dan pengelolaan konten (Anime, Manga, Movie, Light Novel) yang mengintegrasikan **Frontend JavaScript Murni** dengan **Backend REST API Laravel 12**, autentikasi **JWT**, otorisasi berbasis role (**RBAC**), **Creator Studio**, serta **File Upload** ke public storage.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Teknologi yang Digunakan
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Backend**: PHP 8.2, Laravel 12, MySQL (Laragon), `php-open-source-saver/jwt-auth`
+- **Frontend**: HTML5, Tailwind CSS (CDN), JavaScript (ES6+ Fetch API)
+- **Pengujian & Dokumentasi**: PHPUnit, Postman Collection
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+---
 
-## Learning Laravel
+## Struktur Folder
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+```text
+flipplay-api/                   # Backend Laravel 12 REST API (Repo GitHub ini)
+├── app/Http/Controllers/       # AuthController, MediaController, UserCollectionController
+├── app/Http/Middleware/        # CheckRole (RBAC)
+├── app/Http/Requests/          # RegisterRequest, LoginRequest, StoreMediaRequest
+├── app/Http/Resources/         # MediaResource, UserResource
+├── database/migrations/        # Skema users, media, media_user, role, file_path
+├── database/seeders/           # CreatorSeeder, DatabaseSeeder
+├── routes/api.php              # Public, Protected (auth:api), & Creator Studio routes
+├── .env.example                # Template konfigurasi environment backend
+├── FlipPlay_API.postman_collection.json
+└── README.md
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## Cara Instalasi & Menjalankan Project
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 1. Menjalankan Backend (`flipplay-api`)
+1. Pastikan **Laragon** sudah menyala (`Start All`) dan MySQL aktif di port `3306`.
+2. Buat database MySQL bernama `flipplay_db`.
+3. Siapkan dependensi dan environment:
+   ```bash
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   php artisan jwt:secret
+   ```
+4. Sesuaikan koneksi database di `.env` (`DB_DATABASE=flipplay_db`, `DB_USERNAME=root`, `DB_PASSWORD=`).
+5. Jalankan migration, seeder, dan storage link:
+   ```bash
+   php artisan migrate --seed
+   php artisan storage:link
+   ```
+6. Jalankan server Laravel:
+   ```bash
+   php artisan serve
+   ```
+   Backend akan berjalan di `http://127.0.0.1:8000`.
 
-### Premium Partners
+### 2. Menjalankan Frontend
+1. Pastikan konfigurasi `API_BASE_URL` di `api.js` (folder frontend) mengarah ke `http://127.0.0.1:8000/api`.
+2. Buka `index.html` menggunakan **VS Code Live Server** (atau web server Laragon).
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## Akun Demo (Hasil Seeder)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Role | Email | Password | Hak Akses |
+|---|---|---|---|
+| **User** | `alice@flipplay.id` | `password123` | Lihat katalog, profil, dan kelola koleksi pribadi. Ditolak (`403`) di Creator Studio. |
+| **Creator** | `creator@flipplay.id` | `password123` | Seluruh fitur User + akses penuh **Creator Studio** (Tambah, Edit, Hapus konten & Upload gambar). |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Dokumentasi Endpoint API
 
-## Security Vulnerabilities
+Base URL: `http://127.0.0.1:8000/api`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Method | Endpoint | Auth | Role | Deskripsi |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Tidak | Public | Mendaftarkan akun baru (role otomatis `user`) |
+| `POST` | `/api/auth/login` | Tidak | Public | Login dan mengembalikan token JWT |
+| `GET` | `/api/auth/me` | Ya (Bearer) | User / Creator | Menampilkan profil pengguna yang sedang login |
+| `POST` | `/api/auth/logout` | Ya (Bearer) | User / Creator | Mengakhiri sesi dan mem-blacklist token JWT |
+| `GET` | `/api/media` | Tidak | Public | Mengambil katalog media (mendukung `?search=` dan `?page=`) |
+| `GET` | `/api/media/{media}` | Tidak | Public | Detail satu media beserta daftar user pemilik koleksi |
+| `GET` | `/api/users/{user}/collection` | Ya (Bearer) | User / Creator | Melihat daftar koleksi media milik pengguna |
+| `POST` | `/api/users/{user}/collection` | Ya (Bearer) | User / Creator | Menambahkan media ke koleksi pengguna (`409` jika duplikat) |
+| `DELETE` | `/api/users/{user}/collection/{media}` | Ya (Bearer) | User / Creator | Menghapus media dari koleksi pengguna |
+| `GET` | `/api/creator/media` | Ya (Bearer) | **Creator** | Daftar konten di Creator Studio |
+| `POST` | `/api/creator/media` | Ya (Bearer) | **Creator** | Tambah konten baru + upload thumbnail (`form-data`) |
+| `PATCH` / `POST` (`_method=PATCH`) | `/api/creator/media/{media}` | Ya (Bearer) | **Creator** | Ubah data konten / ganti thumbnail (`form-data`) |
+| `DELETE` | `/api/creator/media/{media}` | Ya (Bearer) | **Creator** | Hapus konten beserta file gambarnya dari storage |
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Pengujian Postman
+Import file `FlipPlay_API.postman_collection.json` ke aplikasi Postman untuk menguji seluruh skenario *Happy Path* (`200`, `201`) dan *Failure Path* (`401`, `403`, `404`, `409`, `422`).
