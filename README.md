@@ -64,7 +64,7 @@ flipplay-api/                   # Backend Laravel 12 REST API (Repo GitHub ini)
 
 | Role | Email | Password | Hak Akses |
 |---|---|---|---|
-| **User** | `alice@flipplay.id` | `password123` | Lihat katalog, profil, dan kelola koleksi pribadi. Ditolak (`403`) di Creator Studio. |
+| **User** | `dikyhabib13@gmail.com` | `123456789` | Lihat katalog, profil, dan kelola koleksi pribadi. Ditolak (`403`) di Creator Studio. |
 | **Creator** | `creator@flipplay.id` | `password123` | Seluruh fitur User + akses penuh **Creator Studio** (Tambah, Edit, Hapus konten & Upload gambar). |
 
 ---
